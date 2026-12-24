@@ -58,7 +58,7 @@ async function introspectColumns(
     const result = await db.raw(
       `SELECT column_name, data_type, is_nullable, column_default
        FROM information_schema.columns
-       WHERE table_schema = 'public' AND table_name = $1
+       WHERE table_schema = 'public' AND table_name = ?
        ORDER BY ordinal_position`,
       [tableName]
     );
@@ -91,7 +91,7 @@ async function introspectPrimaryKey(
       `SELECT a.attname as column_name
        FROM pg_index i
        JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY(i.indkey)
-       WHERE i.indrelid = $1::regclass AND i.indisprimary`,
+       WHERE i.indrelid = quote_ident(?)::regclass AND i.indisprimary`,
       [tableName]
     );
     return result.rows.map((r: { column_name: string }) => r.column_name);
@@ -124,7 +124,7 @@ async function introspectForeignKeys(
          ON tc.constraint_name = kcu.constraint_name AND tc.table_schema = kcu.table_schema
        JOIN information_schema.constraint_column_usage ccu
          ON ccu.constraint_name = tc.constraint_name AND ccu.table_schema = tc.table_schema
-       WHERE tc.constraint_type = 'FOREIGN KEY' AND tc.table_name = $1`,
+       WHERE tc.constraint_type = 'FOREIGN KEY' AND tc.table_name = ?`,
       [tableName]
     );
     return result.rows.map((r: { column_name: string; referenced_table: string; referenced_column: string }) => ({

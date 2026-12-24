@@ -21,8 +21,8 @@ const typeColors: Record<string, string> = {
 };
 
 export function FieldItem({ col, tableName, groupId, side, isMapped, registerRef, isDragTarget }: Props) {
-  const draggableId = `drag:${groupId}:${tableName}:${col.name}`;
-  const droppableId = `drop:${groupId}:${tableName}:${col.name}`;
+  const draggableId = `drag:${side}:${groupId}:${tableName}:${col.name}`;
+  const droppableId = `drop:${side}:${groupId}:${tableName}:${col.name}`;
 
   const { attributes, listeners, setNodeRef: setDragRef, isDragging } = useDraggable({
     id: draggableId,
