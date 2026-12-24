@@ -7,7 +7,7 @@ It works with **MySQL** and **PostgreSQL** and is meant for one-time migrations.
 ![Mapping editor with a value map](docs/screenshots/transform.png)
 
 > [!IMPORTANT]
-> Read [Known issues](#known-issues) before you start. The mapping editor can't load PostgreSQL columns at the moment, and the frontend needs one extra install step.
+> Read [Known issues](#known-issues) before you migrate real data. Rows that the destination rejects can currently be counted as successful, so always compare row counts afterwards.
 
 ## Features
 
@@ -17,7 +17,7 @@ It works with **MySQL** and **PostgreSQL** and is meant for one-time migrations.
 - Dry run that writes nothing to the destination
 - Live progress with pause, resume and cancel
 - Choice of skip, update or stop when a row already exists
-- Failed rows are logged and can be exported as CSV
+- Rows that fail during transformation are logged and can be exported as CSV
 - Saved database passwords are encrypted with AES-256-GCM
 
 ## Screenshots
@@ -32,7 +32,7 @@ It works with **MySQL** and **PostgreSQL** and is meant for one-time migrations.
 
 You need:
 
-- Node.js 20 or newer
+- Node.js 22.12 or newer (or 20.19 or newer in the 20.x series)
 - PostgreSQL, where the app stores its own connections, mappings and job history
 - Redis, which runs the background jobs
 - Python 3 and a C++ compiler, in case `isolated-vm` has to be compiled
@@ -78,8 +78,7 @@ In a second terminal:
 
 ```bash
 cd frontend
-npm install --legacy-peer-deps
-npm install uuid --legacy-peer-deps
+npm install
 npm run dev
 ```
 
@@ -118,7 +117,7 @@ Use a read-only user for the source, and back up the destination first.
 2. Choose the batch size and what happens when a row already exists.
 3. Tick **Dry Run** and click **Run Dry Run**. Nothing is written.
 4. If the result looks right, untick **Dry Run** and click **Start Migration**.
-5. If rows failed, export the errors from the job in **Migration History**.
+5. Compare the row counts of the source and destination tables. If rows failed, export the errors from the job in **Migration History**.
 
 > [!WARNING]
 > **Truncate destination before migrating** deletes every row in the destination tables first.
@@ -139,8 +138,8 @@ The app has no login. Run it on your own computer or a private network, not on t
 
 ## Known issues
 
-- **PostgreSQL columns don't load in the mapping editor.** Tables stay on "Loading schema…", so you can't draw mappings for them. Connecting and running migrations work with PostgreSQL. MySQL works fully.
-- **The frontend's `npm install` fails on its own.** `@vitejs/plugin-react` and `vite` have conflicting versions, and `uuid` is missing from `package.json`. The commands above work around both. The Docker setup (`docker compose up`) runs a plain `npm install`, so expect its frontend build to fail until this is fixed.
+- **Rejected rows can be reported as successful.** With **Skip** or **Update**, if the destination refuses a row (for example, a required column isn't mapped), the job still counts it as a success and doesn't add it to the error list. The reason appears only in the backend log. Compare row counts after each migration, or choose **Error (abort on conflict)**, which stops at the first rejected batch.
+- **The production build doesn't start.** `npm start` and the Docker setup (`docker compose up`) stop with "Invalid migration" because the build puts `.d.ts` files in the migrations folder. Use `npm run dev` as shown above.
 - **Lines may be missing when you open a saved mapping.** Resize the window and they appear.
 - **Validate ignores transformations.** A text column mapped to a number is reported as incompatible even when a value map converts it.
 - **The backend's `npm test` doesn't start** because of a `vite`/`vitest` version mismatch.
